@@ -1,0 +1,428 @@
+
+// use prisma-8
+
+// =====================================================
+// ENUMS
+// =====================================================
+
+native_enum UserRole {
+  @@map("user_role")
+  doctor    = "doctor"
+  assistant = "assistant"
+}
+
+native_enum AppointmentStatus {
+  @@map("appointment_status")
+  scheduled  = "scheduled"
+  checked_in = "checked_in"
+  cancelled  = "cancelled"
+  no_show    = "no_show"
+}
+
+native_enum VisitType {
+  @@map("visit_type")
+  scheduled = "scheduled"
+  walk_in   = "walk_in"
+}
+
+native_enum VisitStatus {
+  @@map("visit_status")
+  waiting         = "waiting"
+  in_consultation = "in_consultation"
+  finished        = "finished"
+  cancelled       = "cancelled"
+}
+
+native_enum GenderType {
+  @@map("gender_type")
+  male   = "male"
+  female = "female"
+}
+
+native_enum PaymentMethod {
+  @@map("payment_method")
+  cash = "cash"
+  card = "card"
+  other = "other"
+}
+
+native_enum InteractionSeverity {
+  @@map("interaction_severity")
+  minor    = "minor"
+  moderate = "moderate"
+  major    = "major"
+  unknown  = "unknown"
+}
+
+native_enum BackupStatus {
+  @@map("backup_status")
+  in_progress = "in_progress"
+  completed   = "completed"
+  failed      = "failed"
+}
+
+// =====================================================
+// USERS
+// =====================================================
+
+model User {
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
+  username     String(storage: varchar, length: 50) @unique
+  passwordHash String    @map("password_hash")
+  fullName     String(storage: varchar, length: 150) @map("full_name")
+  role         pg.enum(UserRole)
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt    DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  createdAppointments Appointment[] @relation("AppointmentCreator")
+  registeredVisits    Visit[]       @relation("VisitRegistrar")
+  assignedVisits      Visit[]       @relation("VisitDoctor")
+
+  recordedAllergies  PatientAllergy[]        @relation("AllergyRecorder")
+  recordedConditions PatientChronicDisease[] @relation("ConditionRecorder")
+
+  prescriptions Prescription[] @relation("PrescriptionCreator")
+  payments      Payment[]      @relation("PaymentReceiver")
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+// =====================================================
+// PATIENTS
+// =====================================================
+
+model Patient {
+  id         Uuid      @id @default(sql`gen_random_uuid()`)
+  nationalId String(storage: char, length: 14)? @unique @map("national_id")
+  firstName  String(storage: varchar, length: 100) @map("first_name")
+  lastName   String(storage: varchar, length: 100) @map("last_name")
+  phone      String(storage: varchar, length: 20)?
+  gender     pg.enum(GenderType)?
+  birthDate  Date?     @map("birth_date")
+  notes      String?
+  createdAt  DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt  DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  allergies       PatientAllergy[]
+  chronicDiseases PatientChronicDisease[]
+  appointments    Appointment[]
+  visits          Visit[]
+
+  @@index([firstName, lastName])
+  @@index([phone])
+  @@map("patients")
+}
+
+// =====================================================
+// PATIENT MEDICAL INFORMATION
+// =====================================================
+
+model PatientAllergy {
+  id         Uuid      @id @default(sql`gen_random_uuid()`)
+  patientId  Uuid      @map("patient_id")
+  allergen   String(storage: varchar, length: 255)
+  reaction   String?
+  severity   String(storage: varchar, length: 30)?
+  notes      String?
+  recordedBy Uuid?     @map("recorded_by")
+  createdAt  DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt  DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  patient  Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  recorder User?   @relation("AllergyRecorder", fields: [recordedBy], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@map("patient_allergies")
+}
+
+model ChronicDisease {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  name        String(storage: varchar, length: 255) @unique
+  description String?
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+
+  patients PatientChronicDisease[]
+
+  @@map("chronic_diseases")
+}
+
+model PatientChronicDisease {
+  id               Uuid      @id @default(sql`gen_random_uuid()`)
+  patientId        Uuid      @map("patient_id")
+  chronicDiseaseId Uuid      @map("chronic_disease_id")
+  diagnosisDate    Date?     @map("diagnosis_date")
+  notes            String?
+  recordedBy       Uuid?     @map("recorded_by")
+  createdAt        DateTime(precision: 6) @default(now()) @map("created_at")
+
+  patient        Patient        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  chronicDisease ChronicDisease @relation(fields: [chronicDiseaseId], references: [id], onDelete: Restrict)
+  recorder       User?          @relation("ConditionRecorder", fields: [recordedBy], references: [id], onDelete: SetNull)
+
+  @@unique([patientId, chronicDiseaseId])
+  @@index([patientId])
+  @@map("patient_chronic_diseases")
+}
+
+// =====================================================
+// APPOINTMENTS
+// =====================================================
+
+model Appointment {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  patientId   Uuid      @map("patient_id")
+  scheduledAt DateTime(precision: 6) @map("scheduled_at")
+  reason      String?
+  status      pg.enum(AppointmentStatus) @default("scheduled")
+  createdBy   Uuid      @map("created_by")
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt   DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  creator User    @relation("AppointmentCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  visit   Visit?
+
+  @@index([scheduledAt])
+  @@index([patientId])
+  @@index([status, scheduledAt])
+  @@map("appointments")
+}
+
+// =====================================================
+// VISITS AND QUEUE
+// =====================================================
+
+model Visit {
+  id            Uuid      @id @default(sql`gen_random_uuid()`)
+  patientId     Uuid      @map("patient_id")
+  appointmentId Uuid?     @unique @map("appointment_id")
+  visitNumber   Int       @map("visit_number")
+  queueDate     Date      @default(sql`CURRENT_DATE`) @map("queue_date")
+  visitType     pg.enum(VisitType) @map("visit_type")
+  status        pg.enum(VisitStatus) @default("waiting")
+  reason        String?
+  registeredBy  Uuid      @map("registered_by")
+  doctorId      Uuid?     @map("doctor_id")
+  checkedInAt   DateTime(precision: 6) @default(now()) @map("checked_in_at")
+  startedAt     DateTime(precision: 6)? @map("started_at")
+  finishedAt    DateTime(precision: 6)? @map("finished_at")
+  createdAt     DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt     DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  registrar   User         @relation("VisitRegistrar", fields: [registeredBy], references: [id], onDelete: Restrict)
+  doctor      User?        @relation("VisitDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+
+  clinicalNote  ClinicalNote?
+  diagnoses     Diagnosis[]
+  prescriptions Prescription[]
+  charges       VisitCharge[]
+  payments      Payment[]
+
+  @@unique([queueDate, visitNumber])
+  @@index([patientId])
+  @@index([queueDate, status, visitNumber])
+  @@index([doctorId, queueDate])
+  @@map("visits")
+}
+
+model QueueCounter {
+  queueDate  Date @id @map("queue_date")
+  lastNumber Int  @default(0) @map("last_number")
+
+  @@map("queue_counters")
+}
+
+// =====================================================
+// CONSULTATIONS AND DIAGNOSES
+// =====================================================
+
+model ClinicalNote {
+  id            Uuid      @id @default(sql`gen_random_uuid()`)
+  visitId       Uuid      @unique @map("visit_id")
+  symptoms      String?
+  examination   String?
+  assessment    String?
+  treatmentPlan String?   @map("treatment_plan")
+  followUpDate  Date?     @map("follow_up_date")
+  createdAt     DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt     DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  visit Visit @relation(fields: [visitId], references: [id], onDelete: Restrict)
+
+  @@map("clinical_notes")
+}
+
+model Diagnosis {
+  id            Uuid      @id @default(sql`gen_random_uuid()`)
+  visitId       Uuid      @map("visit_id")
+  diagnosisName String(storage: varchar, length: 255) @map("diagnosis_name")
+  notes         String?
+  createdAt     DateTime(precision: 6) @default(now()) @map("created_at")
+
+  visit Visit @relation(fields: [visitId], references: [id], onDelete: Restrict)
+
+  @@index([visitId])
+  @@map("diagnoses")
+}
+
+// =====================================================
+// DRUG CATALOG AND INTERACTIONS
+// =====================================================
+
+model Drug {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  externalId  String(storage: varchar, length: 100)? @unique @map("external_id")
+  name        String(storage: varchar, length: 255)
+  genericName String(storage: varchar, length: 255)? @map("generic_name")
+  source      String(storage: varchar, length: 50)?
+  updatedAt   DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  prescriptionItems PrescriptionItem[]
+  interactionsAsDrug1 DrugInteraction[] @relation("InteractionDrug1")
+  interactionsAsDrug2 DrugInteraction[] @relation("InteractionDrug2")
+
+  @@index([name])
+  @@index([genericName])
+  @@map("drugs")
+}
+
+model DrugInteraction {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  drug1Id     Uuid      @map("drug1_id")
+  drug2Id     Uuid      @map("drug2_id")
+  severity    pg.enum(InteractionSeverity) @default("unknown")
+  description String?
+  management  String?
+  source      String(storage: varchar, length: 50) @default("DDInter")
+  updatedAt   DateTime(precision: 6) @default(now()) @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  drug1 Drug @relation("InteractionDrug1", fields: [drug1Id], references: [id], onDelete: Restrict)
+  drug2 Drug @relation("InteractionDrug2", fields: [drug2Id], references: [id], onDelete: Restrict)
+
+  @@unique([drug1Id, drug2Id])
+  @@index([drug2Id])
+  @@map("drug_interactions")
+}
+
+// =====================================================
+// PRESCRIPTIONS
+// =====================================================
+
+model Prescription {
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
+  visitId      Uuid      @map("visit_id")
+  prescribedAt DateTime(precision: 6) @default(now()) @map("prescribed_at")
+  finalizedAt  DateTime(precision: 6)? @map("finalized_at")
+  notes        String?
+  createdBy    Uuid      @map("created_by")
+
+  visit   Visit              @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  creator User               @relation("PrescriptionCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  items   PrescriptionItem[]
+
+  @@index([visitId])
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id               Uuid      @id @default(sql`gen_random_uuid()`)
+  prescriptionId   Uuid      @map("prescription_id")
+  drugId           Uuid?     @map("drug_id")
+  drugNameSnapshot String(storage: varchar, length: 255) @map("drug_name_snapshot")
+  dosage           String(storage: varchar, length: 100)?
+  frequency        String(storage: varchar, length: 150)?
+  duration         String(storage: varchar, length: 100)?
+  instructions     String?
+  createdAt        DateTime(precision: 6) @default(now()) @map("created_at")
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  drug         Drug?        @relation(fields: [drugId], references: [id], onDelete: Restrict)
+
+  @@index([prescriptionId])
+  @@index([drugId])
+  @@map("prescription_items")
+}
+
+// =====================================================
+// BILLING
+// =====================================================
+
+model Service {
+  id           Uuid      @id @default(sql`gen_random_uuid()`)
+  name         String(storage: varchar, length: 150) @unique
+  defaultPrice Decimal(precision: 10, scale: 2) @default(0) @map("default_price")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
+
+  charges VisitCharge[]
+
+  @@map("services")
+}
+
+model VisitCharge {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  visitId     Uuid      @map("visit_id")
+  serviceId   Uuid?     @map("service_id")
+  description String(storage: varchar, length: 255)
+  quantity    Int       @default(1)
+  unitPrice   Decimal(precision: 10, scale: 2) @map("unit_price")
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+
+  visit   Visit    @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([visitId])
+  @@map("visit_charges")
+}
+
+model Payment {
+  id            Uuid      @id @default(sql`gen_random_uuid()`)
+  visitId       Uuid      @map("visit_id")
+  amount        Decimal(precision: 10, scale: 2)
+  paymentMethod pg.enum(PaymentMethod) @default("cash") @map("payment_method")
+  receivedBy    Uuid      @map("received_by")
+  paymentDate   DateTime(precision: 6) @default(now()) @map("payment_date")
+  notes         String?
+
+  visit    Visit @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  receiver User  @relation("PaymentReceiver", fields: [receivedBy], references: [id], onDelete: Restrict)
+
+  @@index([visitId])
+  @@index([paymentDate])
+  @@map("payments")
+}
+
+// =====================================================
+// AUDIT AND BACKUPS
+// =====================================================
+
+model AuditLog {
+  id         Uuid      @id @default(sql`gen_random_uuid()`)
+  userId     Uuid?     @map("user_id")
+  action     String(storage: varchar, length: 100)
+  entityType String(storage: varchar, length: 100) @map("entity_type")
+  entityId   String(storage: varchar, length: 100)? @map("entity_id")
+  createdAt  DateTime(precision: 6) @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model BackupLog {
+  id          Uuid      @id @default(sql`gen_random_uuid()`)
+  backupPath  String    @map("backup_path")
+  status      pg.enum(BackupStatus) @default("in_progress")
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+  completedAt DateTime(precision: 6)? @map("completed_at")
+  notes       String?
+
+  @@map("backup_logs")
+}
