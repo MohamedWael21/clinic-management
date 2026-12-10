@@ -3285,6 +3285,18 @@
               "uniques": []
             },
             "drug_interactions": {
+              "checks": [
+                {
+                  "expression": "drug1_id < drug2_id",
+                  "name": "drug_interactions_canonical_order_check_b55dcaf9",
+                  "prefix": "drug_interactions_canonical_order_check"
+                },
+                {
+                  "expression": "drug1_id <> drug2_id",
+                  "name": "drug_interactions_distinct_drugs_check_4876b35a",
+                  "prefix": "drug_interactions_distinct_drugs_check"
+                }
+              ],
               "columns": {
                 "description": {
                   "codecId": "pg/text@1",
@@ -3811,6 +3823,13 @@
               ]
             },
             "patients": {
+              "checks": [
+                {
+                  "expression": "national_id IS NULL OR national_id ~ '^[0-9]{14}$'",
+                  "name": "patients_national_id_format_check_8fe8449f",
+                  "prefix": "patients_national_id_format_check"
+                }
+              ],
               "columns": {
                 "birth_date": {
                   "codecId": "pg/date-string@1",
@@ -3936,6 +3955,13 @@
               ]
             },
             "payments": {
+              "checks": [
+                {
+                  "expression": "amount > 0",
+                  "name": "payments_amount_positive_check_2612d8b9",
+                  "prefix": "payments_amount_positive_check"
+                }
+              ],
               "columns": {
                 "amount": {
                   "codecId": "pg/numeric@1",
@@ -4329,6 +4355,13 @@
               "uniques": []
             },
             "queue_counters": {
+              "checks": [
+                {
+                  "expression": "last_number >= 0",
+                  "name": "queue_counters_nonnegative_counter_ck_30126f80",
+                  "prefix": "queue_counters_nonnegative_counter_ck"
+                }
+              ],
               "columns": {
                 "last_number": {
                   "codecId": "pg/int4@1",
@@ -4355,6 +4388,13 @@
               "uniques": []
             },
             "services": {
+              "checks": [
+                {
+                  "expression": "default_price >= 0",
+                  "name": "services_default_price_nonnegative_check_32e9610d",
+                  "prefix": "services_default_price_nonnegative_check"
+                }
+              ],
               "columns": {
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -4519,6 +4559,18 @@
               ]
             },
             "visit_charges": {
+              "checks": [
+                {
+                  "expression": "quantity > 0",
+                  "name": "visit_charges_quantity_positive_check_4402679f",
+                  "prefix": "visit_charges_quantity_positive_check"
+                },
+                {
+                  "expression": "unit_price >= 0",
+                  "name": "visit_charges_unit_price_nonnegative_check_3c1fb11f",
+                  "prefix": "visit_charges_unit_price_nonnegative_check"
+                }
+              ],
               "columns": {
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
@@ -4646,6 +4698,13 @@
               "uniques": []
             },
             "visits": {
+              "checks": [
+                {
+                  "expression": "visit_number > 0",
+                  "name": "visits_visit_number_positive_check_53c24450",
+                  "prefix": "visits_visit_number_positive_check"
+                }
+              ],
               "columns": {
                 "appointment_id": {
                   "codecId": "pg/uuid@1",
@@ -4867,6 +4926,15 @@
               "indexes": [
                 {
                   "columns": [
+                    "patient_id"
+                  ],
+                  "name": "unique_active_visit_per_patient_22c664a4",
+                  "prefix": "unique_active_visit_per_patient",
+                  "unique": true,
+                  "where": "(status IN ('waiting', 'in_consultation'))"
+                },
+                {
+                  "columns": [
                     "doctor_id"
                   ],
                   "name": "visits_doctor_id_idx_273f20d1",
@@ -5000,7 +5068,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1f886b030f092a1f2c66fad982189183a0d15ed49cec68afd4736a311f4df85b"
+    "storageHash": "190cf6b6b8477a27871babc228f68469506cef65984ee7df350d83b0b3e1715b"
   },
   "execution": {
     "executionHash": "69a5eb3fd46f6ac6b11a140fb94bb22a0d26fc4c0d4d6aeafa2fb50189083225",

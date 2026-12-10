@@ -1,4 +1,3 @@
-
 // use prisma-8
 
 // =====================================================
@@ -112,6 +111,10 @@ model Patient {
 
   @@index([firstName, lastName])
   @@index([phone])
+  @@check(
+  expression: sql`national_id IS NULL OR national_id ~ '^[0-9]{14}$'`,
+  name: "patients_national_id_format_check"
+)
   @@map("patients")
 }
 
@@ -223,9 +226,19 @@ model Visit {
   payments      Payment[]
 
   @@unique([queueDate, visitNumber])
-  @@index([patientId])
   @@index([queueDate, status, visitNumber])
   @@index([doctorId, queueDate])
+  @@check(
+  expression: sql`visit_number > 0`,
+  name: "visits_visit_number_positive_check"
+)
+@@index(
+  [patientId],
+  unique: true,
+  where: sql`(status IN ('waiting', 'in_consultation'))`,
+  name: "unique_active_visit_per_patient"
+)
+
   @@map("visits")
 }
 
@@ -233,6 +246,10 @@ model QueueCounter {
   queueDate  Date @id @map("queue_date")
   lastNumber Int  @default(0) @map("last_number")
 
+@@check(
+  expression: sql`last_number >= 0`,
+  name: "queue_counters_nonnegative_counter_ck"
+)
   @@map("queue_counters")
 }
 
@@ -305,6 +322,16 @@ model DrugInteraction {
 
   @@unique([drug1Id, drug2Id])
   @@index([drug2Id])
+  @@check(
+    expression: sql`drug1_id <> drug2_id`,
+    name: "drug_interactions_distinct_drugs_check"
+  )
+
+  @@check(
+    expression: sql`drug1_id < drug2_id`,
+    name: "drug_interactions_canonical_order_check"
+  )
+
   @@map("drug_interactions")
 }
 
@@ -359,6 +386,10 @@ model Service {
   createdAt    DateTime(precision: 6) @default(now()) @map("created_at")
 
   charges VisitCharge[]
+  @@check(
+  expression: sql`default_price >= 0`,
+  name: "services_default_price_nonnegative_check"
+)
 
   @@map("services")
 }
@@ -376,6 +407,16 @@ model VisitCharge {
   service Service? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
 
   @@index([visitId])
+  @@check(
+  expression: sql`quantity > 0`,
+  name: "visit_charges_quantity_positive_check"
+)
+
+@@check(
+  expression: sql`unit_price >= 0`,
+  name: "visit_charges_unit_price_nonnegative_check"
+)
+
   @@map("visit_charges")
 }
 
@@ -393,6 +434,10 @@ model Payment {
 
   @@index([visitId])
   @@index([paymentDate])
+  @@check(
+  expression: sql`amount > 0`,
+  name: "payments_amount_positive_check"
+)
   @@map("payments")
 }
 

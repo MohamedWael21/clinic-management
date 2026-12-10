@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'1f886b030f092a1f2c66fad982189183a0d15ed49cec68afd4736a311f4df85b'>;
+  StorageHashBase<'190cf6b6b8477a27871babc228f68469506cef65984ee7df350d83b0b3e1715b'>;
 export type ExecutionHash =
   ExecutionHashBase<'69a5eb3fd46f6ac6b11a140fb94bb22a0d26fc4c0d4d6aeafa2fb50189083225'>;
 export type ProfileHash =
@@ -2319,6 +2319,13 @@ type ContractBase = Omit<
                 { readonly columns: readonly ['queue_date', 'visit_number'] },
               ];
               indexes: readonly [
+                {
+                  readonly name: 'unique_active_visit_per_patient_22c664a4';
+                  readonly prefix: 'unique_active_visit_per_patient';
+                  readonly columns: readonly ['patient_id'];
+                  readonly where: "(status IN ('waiting', 'in_consultation'))";
+                  readonly unique: true;
+                },
                 {
                   readonly name: 'visits_doctor_id_idx_273f20d1';
                   readonly prefix: 'visits_doctor_id_idx';
