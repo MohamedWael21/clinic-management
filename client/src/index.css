@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --app-font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  --app-primary: #2563eb;
+  --app-primary-hover: #1d4ed8;
+  --app-on-primary: #ffffff;
+  --app-primary-soft: #eff6ff;
+  --app-background: #f8fafc;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f1f5f9;
+  --app-text: #0f172a;
+  --app-text-muted: #475569;
+  --app-border: #cbd5e1;
+  --app-ring: #3b82f6;
+  --app-success: #15803d;
+  --app-warning: #b45309;
+  --app-danger: #b91c1c;
+
+  --app-radius-control: 0.5rem;
+  --app-radius-card: 0.75rem;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --app-primary: #60a5fa;
+  --app-primary-hover: #93c5fd;
+  --app-on-primary: #0f172a;
+  --app-primary-soft: #172554;
+  --app-background: #0b1220;
+  --app-surface: #111c2e;
+  --app-surface-muted: #1e293b;
+  --app-text: #f1f5f9;
+  --app-text-muted: #cbd5e1;
+  --app-border: #334155;
+  --app-ring: #93c5fd;
+  --app-success: #4ade80;
+  --app-warning: #fbbf24;
+  --app-danger: #f87171;
+}
+
+@theme inline {
+  --font-sans: var(--app-font-sans);
+
+  --color-primary: var(--app-primary);
+  --color-primary-hover: var(--app-primary-hover);
+  --color-on-primary: var(--app-on-primary);
+  --color-primary-soft: var(--app-primary-soft);
+  --color-background: var(--app-background);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-foreground: var(--app-text);
+  --color-muted-foreground: var(--app-text-muted);
+  --color-border: var(--app-border);
+  --color-ring: var(--app-ring);
+  --color-success: var(--app-success);
+  --color-warning: var(--app-warning);
+  --color-danger: var(--app-danger);
+
+  --radius-control: var(--app-radius-control);
+  --radius-card: var(--app-radius-card);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 20rem;
+  min-height: 100vh;
+  margin: 0;
+  background-color: var(--app-background);
+  color: var(--app-text);
+  font-family: var(--app-font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 3px solid var(--app-ring);
+  outline-offset: 2px;
+}

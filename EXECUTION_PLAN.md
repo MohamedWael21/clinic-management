@@ -2,6 +2,8 @@
 
 This document breaks down the end-to-end implementation of the offline / LAN clinic management system across **Backend** (`NestJS 12` + `Prisma 8` + `PostgreSQL 17` in `server/`) and **Frontend** (`React 19` + `Vite 8` in `client/`), aligned with the schema in `server/src/prisma/contract.prisma`.
 
+> **Requirements & User Stories Reference:** Full descriptions of every user story ID (`PAT-*`, `QUE-*`, `PAY-*`, `DOC-*`, `PRE-*`, `DDI-*`, `MED-*`, `SEC-*`), role permissions, and architecture constraints are documented in [`REQUIREMENTS.md`](./REQUIREMENTS.md).
+
 Each phase delivers a complete vertical slice (backend API + frontend UI) that can be verified independently before moving to the next phase.
 
 ---
