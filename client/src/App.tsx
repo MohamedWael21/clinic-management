@@ -2,24 +2,60 @@ import {
   createBrowserRouter,
   Navigate,
   RouterProvider,
-} from "react-router-dom";
+} from 'react-router-dom';
+import { ProtectedRoute } from './features/auth/components/ProtectedRoute';
+import { RoleRoute } from './features/auth/components/RoleRoute';
+import { AuthProvider } from './features/auth/context/AuthProvider';
+import { LoginPage } from './features/auth/pages/LoginPage';
+import { StaffPage } from './features/staff/pages/StaffPage';
+import { AppLayout } from './layout/AppLayout';
+import { DashboardPage } from './pages/DashboardPage';
+import { ForbiddenPage } from './pages/ForbiddenPage';
 
 const router = createBrowserRouter([
   {
-    path: "/",
-    element: (
-      <main className="mx-auto flex min-h-screen max-w-5xl items-center px-6 py-12">
-        <h1 className="text-2xl font-semibold text-primary">
-          Clinic Management
-        </h1>
-      </main>
-    ),
+    path: '/login',
+    element: <LoginPage />,
   },
-  { path: "*", element: <Navigate to="/" replace /> },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            path: '/',
+            element: <DashboardPage />,
+          },
+          {
+            element: <RoleRoute allowedRoles={['doctor']} />,
+            children: [
+              {
+                path: '/staff',
+                element: <StaffPage />,
+              },
+            ],
+          },
+          {
+            path: '/forbidden',
+            element: <ForbiddenPage />,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: '*',
+    element: <Navigate to="/" replace />,
+  },
 ]);
 
 function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
+  );
 }
 
 export default App;

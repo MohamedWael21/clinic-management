@@ -84,8 +84,30 @@ model User {
   prescriptions Prescription[] @relation("PrescriptionCreator")
   payments      Payment[]      @relation("PaymentReceiver")
   auditLogs     AuditLog[]
+  sessions      Session[]
 
   @@map("users")
+}
+
+// =====================================================
+// SESSIONS
+// =====================================================
+
+model Session {
+  id             Uuid                  @id @default(sql`gen_random_uuid()`)
+  tokenHash      String(storage: varchar, length: 64) @unique @map("token_hash")
+  userId         Uuid                  @map("user_id")
+  expiresAt      DateTime(precision: 6) @map("expires_at")
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  lastAccessedAt DateTime(precision: 6) @default(now()) @map("last_accessed_at")
+  userAgent      String(storage: varchar, length: 255)? @map("user_agent")
+  ipAddress      String(storage: varchar, length: 64)? @map("ip_address")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
 }
 
 // =====================================================

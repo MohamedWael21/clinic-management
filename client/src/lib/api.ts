@@ -32,7 +32,18 @@ export class ForbiddenApiError extends ApiError {
 
 type ApiRequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown;
+  skipUnauthorizedHandler?: boolean;
 };
+
+type UnauthorizedHandler = () => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(
+  handler: UnauthorizedHandler | null,
+): void {
+  unauthorizedHandler = handler;
+}
 
 function getErrorMessage(body: unknown, fallback: string): string {
   if (typeof body !== 'object' || body === null || !('message' in body)) {
@@ -83,6 +94,9 @@ export async function apiRequest<T>(
     const message = getErrorMessage(responseBody, response.statusText || 'Request failed');
 
     if (response.status === 401) {
+      if (!options.skipUnauthorizedHandler && unauthorizedHandler) {
+        unauthorizedHandler();
+      }
       throw new UnauthorizedApiError(message, responseBody);
     }
 
