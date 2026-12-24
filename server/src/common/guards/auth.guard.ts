@@ -1,16 +1,9 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import type { RequestWithAuth } from '../types/auth.types.js';
-import {
-  parseCookieHeader,
-  SESSION_COOKIE_NAME,
-} from '../utils/cookies.js';
-import { AuthService } from '../../features/auth/auth.service.js';
+import { parseCookieHeader, SESSION_COOKIE_NAME } from '../utils/cookies.js';
+import { AuthService } from '../../modules/auth/auth.service.js';
 
 @Injectable()
 export class AuthGuard implements CanActivate {

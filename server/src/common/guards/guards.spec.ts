@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { RequestWithAuth } from '../types/auth.types.js';
-import type { AuthService } from '../../features/auth/auth.service.js';
+import type { AuthService } from '../../modules/auth/auth.service.js';
 import { AuthGuard } from './auth.guard.js';
 import { RolesGuard } from './roles.guard.js';
 
